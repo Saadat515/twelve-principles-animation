@@ -16,7 +16,7 @@ A Claude skill for smooth, professional motion. Most AI-generated animation is p
 With the skills CLI:
 
 ```bash
-npx skills add <owner>/twelve-principles-animation -g -a claude-code
+npx skills add Saadat515/twelve-principles-animation -g -a claude-code
 ```
 
 Or copy this folder into your Claude skills directory.
