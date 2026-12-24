@@ -2,10 +2,15 @@
 """Frame-by-frame easing values.
 
 Usage: easing.py <curve> <frames> [overshoot]
-       easing.py --preset <title|card|button|cursor|soft-entrance-15-85>
+       easing.py --preset <title|card|button|cursor|soft-entrance-15-85> [--fps N]
+       easing.py --help
 Curves: linear, ease-in, ease-out, ease-in-out, ease-out-back,
 ease-in-back, ease-out-elastic, ease-out-bounce, anticipation,
 soft-entrance-15-85, or cubic-bezier(x1,y1,x2,y2)
+The overshoot number applies only to the *-back curves; other curves
+(including soft-entrance-15-85, which has no overshoot) ignore it.
+Preset durations are quoted at 30 fps; --fps scales them explicitly as
+round(frames * fps / 30), never below 3 frames.
 Prints normalized progress per frame, ready to paste into any tool.
 """
 import math
@@ -56,7 +61,7 @@ def curve(name: str, t: float, s: float) -> float:
             return -0.06 * math.sin(t / 0.25 * math.pi / 2)
         u = (t - 0.25) / 0.75
         return -0.06 + 1.06 * (1 - (1 - u) ** 3)
-    raise SystemExit(f"unknown curve: {name}")
+    raise ValueError(f"unknown curve: {name}")
 
 
 def bezier(x1, y1, x2, y2, t):
@@ -81,8 +86,8 @@ PRESETS = {
         "Editor's own entrance. AE: key1 Outgoing Influence 15% Speed 0, "
         "key2 Incoming Influence 85% Speed 0 = cubic-bezier(0.15,0,0.15,1). "
         "No overshoot; long deceleration is the settle. "
-        "Duration TODO: editor to fill exact frames; default range 12-18f @30fps "
-        "(table below uses 15f). Exit: ease-in 6-8f."),
+        "Default duration 15f @30fps, adjustable 12-18f to taste. "
+        "Exit: ease-in 6-8f."),
     "title": ("ease-out-back", 14, 1.2,
         "Anticipation 4f counter-move -8px; entrance 14f ease-out-back "
         "overshoot 1.2; settle 6f follow-through; hold >=12f; exit 8f ease-in up+fade."),
@@ -98,25 +103,74 @@ PRESETS = {
 }
 
 
-def main() -> int:
-    if len(sys.argv) >= 3 and sys.argv[1] == "--preset":
-        preset = sys.argv[2]
-        if preset not in PRESETS:
-            print(f"unknown preset: {preset}; choose from {sorted(PRESETS)}")
+BACK_CURVES = {"ease-out-back", "ease-in-back"}
+
+
+def scale_frames(frames_30fps: int, fps: float) -> int:
+    """Durations are quoted at 30 fps; scale explicitly, floor of 3."""
+    return max(3, round(frames_30fps * fps / 30))
+
+
+def main(argv) -> int:
+    args = argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if args else 2
+    fps = 30.0
+    if "--fps" in args:
+        i = args.index("--fps")
+        try:
+            fps = float(args[i + 1])
+        except (IndexError, ValueError):
+            print("error: --fps needs a number, e.g. --fps 24")
             return 2
-        name, frames, preset_s, spec = PRESETS[preset]
+        if fps <= 0:
+            print(f"error: fps must be positive, got {fps:g}")
+            return 2
+        args = args[:i] + args[i + 2:]
+    preset_s = None
+    if args and args[0] == "--preset":
+        if len(args) < 2:
+            print(f"error: --preset needs a name; choose from {sorted(PRESETS)}")
+            return 2
+        preset = args[1]
+        if preset not in PRESETS:
+            print(f"error: unknown preset {preset!r}; choose from {sorted(PRESETS)}")
+            return 2
+        name, frames_30, preset_s, spec = PRESETS[preset]
+        frames = scale_frames(frames_30, fps)
         print(f"preset {preset}: {spec}")
-        print(f"entrance curve {name}, {frames} frames @30fps")
-    elif len(sys.argv) < 3:
+        print(f"entrance curve {name}, {frames} frames @{fps:g}fps"
+              + (f" (scaled from {frames_30}f @30fps)" if fps != 30 else ""))
+    elif len(args) < 2:
         print(__doc__)
         return 2
     else:
-        name, frames = sys.argv[1], int(sys.argv[2])
-    s = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[1] != "--preset" else 1.70158
-    if sys.argv[1] == "--preset" and preset_s is not None:
-        s = preset_s
-    values = [curve(name, i / frames, s) for i in range(frames + 1)]
-    print(f"{name}, {frames} frames, overshoot {s}")
+        name = args[0]
+        try:
+            frames = int(args[1])
+        except ValueError:
+            print(f"error: frames must be a whole number, got {args[1]!r}")
+            return 2
+        if frames < 1:
+            print(f"error: frames must be at least 1, got {frames}")
+            return 2
+    s = preset_s if preset_s is not None else 1.70158
+    if len(args) > 2 and args[0] != "--preset":
+        try:
+            s = float(args[2])
+        except ValueError:
+            print(f"error: overshoot must be a number, got {args[2]!r}")
+            return 2
+    try:
+        values = [curve(name, i / frames, s) for i in range(frames + 1)]
+    except ValueError as exc:
+        print(f"error: {exc}; run with --help for the curve list")
+        return 2
+    if name in BACK_CURVES:
+        print(f"{name}, {frames} frames, overshoot {s}")
+    else:
+        print(f"{name}, {frames} frames (no overshoot parameter)")
     for i, v in enumerate(values):
         bar = "#" * max(0, int(v * 40))
         print(f"frame {i:3d}  {v:7.4f}  {bar}")
@@ -126,4 +180,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv))

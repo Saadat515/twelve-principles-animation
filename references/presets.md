@@ -2,7 +2,8 @@
 
 Frame counts are at 30 fps. Scale proportionally for 24/25 fps (multiply by
 fps/30, round, never below 3 frames for a settle). Print any preset with
-`python3 scripts/easing.py --preset <name>`.
+`python3 scripts/easing.py --preset <name>` (add `--fps N` to scale;
+paths are relative to the skill folder).
 
 ## soft-entrance-15-85 — the editor's own entrance
 - After Effects: first keyframe **Outgoing Influence 15%, Speed 0**;
@@ -10,8 +11,9 @@ fps/30, round, never below 3 frames for a settle). Print any preset with
 - Equivalent curve: `cubic-bezier(0.15, 0, 0.15, 1)`.
 - Use: element entrances that should feel calm and premium. No overshoot;
   the long deceleration is the settle (soft landing).
-- Duration: **TODO — editor to fill in his exact frame count.**
-  Sensible default range until then: 12–18 frames at 30 fps.
+- Duration: **default 15 frames at 30 fps** (0.50 s), adjustable
+  12–18 frames to taste. Scale for other rates:
+  `round(frames * fps / 30)` (12f @24fps, 30f @60fps).
 - Anticipation: none by default; add a 3-frame counter-move only when the
   element is a hero. Exit: pair with ease-in over 6–8 frames, never a cut.
 

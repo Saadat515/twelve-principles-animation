@@ -5,17 +5,25 @@ description: Design, code and review any animation, motion graphic, UI motion or
 
 # Twelve Principles Animation
 
+**Script paths:** every `scripts/...` and `assets/...` path in this skill
+is relative to the folder containing this SKILL.md, not to the project
+folder or the shell's working directory. Resolve them against the skill
+folder (run from there, or prefix the skill folder's path) before
+executing.
+
 ## Diagnose punchy motion first
 
 - Name the failure before fixing it. Punchy AI motion usually means linear interpolation, instant starts and stops, no anticipation, no overshoot or settle, everything moving at once, and straight-line paths with no arcs.
 
 - Check velocity, not positions. Smooth motion has continuous velocity. A visible punch is a velocity spike or a sudden stop the eye reads as a hit.
 
-- The checker is easing-aware: give every element a `kind` (entrance, exit, progress, loop, move), its `property`, and its easing (named curve, cubic-bezier list, or per-keyframe easing). It samples the eased curve for real velocity instead of interpolating linearly between keyframes. Overshoot is required only for entrances, and a soft landing (decelerating curve ending near rest, like the editor's soft-entrance-15-85) passes without overshoot; exits and progress bars are never flagged for missing overshoot. It also flags identical-frame entrances (no stagger), simultaneous competing motion, and opacity/scale collapsing to zero in one frame (sudden disappearance).
+- The checker is easing-aware: give every element a `kind` (entrance, exit, progress, loop, move), its `property`, and its easing (named curve, cubic-bezier list, or per-keyframe easing). An element animating several properties lists them under `properties` (or repeats the element under the same `name`); its tracks count as one element, so position+opacity on one title is never flagged as competing motion or missing stagger. It samples the eased curve for real velocity instead of interpolating linearly between keyframes. Overshoot is required only for entrances, is capped at 20% of travel distance (raise `overshoot_cap` only for a deliberate cartoon pop), and its settle is measured in frames; a soft landing (decelerating curve ending near rest, like the editor's soft-entrance-15-85) passes without overshoot, and exits and progress bars are never flagged for missing overshoot. It also flags identical-frame entrances (no stagger), simultaneous competing motion, and opacity/scale collapsing to zero in one frame (sudden disappearance). An empty element list is an error, never a PASS. Start from the golden example in [assets/motion-check-example.json](assets/motion-check-example.json), which passes; both scripts take `--help`.
+
+- Know what the gate proves: the checker validates the declared keyframe plan sampled through its easing curves, not rendered pixels. Feed it the final keyframe values; a PASS means the plan is eased, not that the render was inspected.
 
 - Generate easing values from the easing script instead of inventing numbers. Use `python3 scripts/easing.py <curve> <frames>` for frame-by-frame values in any tool, including `soft-entrance-15-85` and raw `cubic-bezier(x1,y1,x2,y2)`.
 
-- Start from the ready presets in [presets](references/presets.md) for title, card, button and cursor (anticipation, entrance, settle, exit with frame counts), printed by `python3 scripts/easing.py --preset <name>`. The editor's own entrance is the named preset **soft-entrance-15-85**: first keyframe Outgoing Influence 15% / Speed 0, second Incoming Influence 85% / Speed 0, cubic-bezier(0.15, 0, 0.15, 1). Its exact duration in frames is still to be filled in by the editor; use the 12-18 frame default range at 30 fps until he does.
+- Start from the ready presets in [presets](references/presets.md) for title, card, button and cursor (anticipation, entrance, settle, exit with frame counts), printed by `python3 scripts/easing.py --preset <name>`. The editor's own entrance is the named preset **soft-entrance-15-85**: first keyframe Outgoing Influence 15% / Speed 0, second Incoming Influence 85% / Speed 0, cubic-bezier(0.15, 0, 0.15, 1). Default duration 15 frames at 30 fps, adjustable 12-18 frames to taste.
 
 ## Apply the twelve principles
 
@@ -41,7 +49,7 @@ description: Design, code and review any animation, motion graphic, UI motion or
 
 - Keep timing honest to weight. Heavy objects accelerate slowly, overshoot less and settle longer. Light elements move fast, overshoot more and settle quickly.
 
-- Respect the frame rate. Design at the delivery rate, usually 24, 25 or 30 frames per second, and state durations in frames as well as seconds.
+- Respect the frame rate. Every duration in this skill is quoted at 30 fps; at the delivery rate scale explicitly: `frames = round(frames_30 * fps / 30)`, never below 3 frames for a settle or entrance (15f @30fps = 12f @24fps = 30f @60fps). State the fps with every frame count, and pass it to the tools (`easing.py --preset <name> --fps 24`, `"fps": 24` in the motion-check JSON) instead of hand-converting. Design at the delivery rate, usually 24, 25 or 30 frames per second, and state durations in frames as well as seconds.
 
 ## Mandatory check before delivery
 
@@ -59,8 +67,3 @@ description: Design, code and review any animation, motion graphic, UI motion or
 
 - Give a direct verdict with the fix attached. Name the principle violated, the frame range, and the exact curve or timing change that repairs it.
 
-## Available connectors
-
-- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
-
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.

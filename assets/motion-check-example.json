@@ -1,0 +1,71 @@
+{
+  "elements": [
+    {
+      "kind": "entrance",
+      "name": "title",
+      "properties": [
+        {
+          "easing": "soft-entrance-15-85",
+          "keyframes": [
+            [
+              0,
+              40
+            ],
+            [
+              15,
+              0
+            ]
+          ],
+          "property": "position-y"
+        },
+        {
+          "easing": "ease-out",
+          "keyframes": [
+            [
+              0,
+              0
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "property": "opacity"
+        }
+      ]
+    },
+    {
+      "easing": "ease-out",
+      "keyframes": [
+        [
+          4,
+          32
+        ],
+        [
+          24,
+          0
+        ]
+      ],
+      "kind": "entrance",
+      "name": "card",
+      "property": "position-y"
+    },
+    {
+      "easing": "ease-out-back",
+      "keyframes": [
+        [
+          16,
+          0.9
+        ],
+        [
+          30,
+          1.0
+        ]
+      ],
+      "kind": "entrance",
+      "name": "badge",
+      "property": "scale"
+    }
+  ],
+  "fps": 30
+}
